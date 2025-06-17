@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 #ifndef __MAC80211_DEBUG_H
 #define __MAC80211_DEBUG_H
+#include <linux/once_lite.h>
 #include <net/cfg80211.h>
 
 #ifdef CONFIG_MAC80211_OCB_DEBUG
@@ -127,6 +128,8 @@ do {									\
 	_sdata_info(sdata, fmt, ##__VA_ARGS__)
 #define sdata_err(sdata, fmt, ...)					\
 	_sdata_err(sdata, fmt, ##__VA_ARGS__)
+#define sdata_err_once(sdata, fmt, ...)				\
+	DO_ONCE_LITE(sdata_err, sdata, fmt, ##__VA_ARGS__)
 #define sdata_dbg(sdata, fmt, ...)					\
 	_sdata_dbg(1, sdata, fmt, ##__VA_ARGS__)
 
