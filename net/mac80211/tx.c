@@ -4109,14 +4109,25 @@ static void ieee80211_set_csa(struct ieee80211_sub_if_data *sdata,
 	rcu_read_unlock();
 }
 
-static u8 __ieee80211_csa_update_counter(struct beacon_data *beacon)
+static u8 __ieee80211_csa_update_counter(struct ieee80211_sub_if_data *sdata,
+					 struct beacon_data *beacon)
 {
-	/* Avoid updating once the count down is complete */
-	if (beacon->csa_current_counter > 1)
-		beacon->csa_current_counter--;
+	if (beacon->csa_current_counter == 1) {
+		/*
+		 * Channel switch handling is done by a worker thread while
+		 * beacons get pulled from hardware timers. It's therefore
+		 * possible that software threads are slow enough to not be
+		 * able to complete CSA handling in a single beacon interval,
+		 * in which case we get here. There isn't much to do about
+		 * it, other than letting the user know that the AP isn't
+		 * behaving correctly.
+		 */
+		sdata_err_once(sdata,
+			       "beacon TX faster than countdown (channel/color switch) completion\n");
+		return 0;
+	}
 
-	/* the counter should never reach 0 */
-	WARN_ON_ONCE(!beacon->csa_current_counter);
+	beacon->csa_current_counter--;
 
 	return beacon->csa_current_counter;
 }
@@ -4139,7 +4150,7 @@ u8 ieee80211_csa_update_counter(struct ieee80211_vif *vif)
 	if (!beacon)
 		goto unlock;
 
-	count = __ieee80211_csa_update_counter(beacon);
+	count = __ieee80211_csa_update_counter(sdata, beacon);
 
 unlock:
 	rcu_read_unlock();
@@ -4273,7 +4284,7 @@ __ieee80211_beacon_get(struct ieee80211_hw *hw,
 			/* Do not count channel switch count for short beacons */
 			if (beacon->csa_counter_offsets[0] && !short_beacon) {
 				if (!is_template)
-					__ieee80211_csa_update_counter(beacon);
+					__ieee80211_csa_update_counter(sdata, beacon);
 
 				ieee80211_set_csa(sdata, beacon);
 			}
@@ -4318,7 +4329,7 @@ __ieee80211_beacon_get(struct ieee80211_hw *hw,
 
 		if (beacon->csa_counter_offsets[0]) {
 			if (!is_template)
-				__ieee80211_csa_update_counter(beacon);
+				__ieee80211_csa_update_counter(sdata, beacon);
 
 			ieee80211_set_csa(sdata, beacon);
 		}
@@ -4347,7 +4358,7 @@ __ieee80211_beacon_get(struct ieee80211_hw *hw,
 				 * for now we leave it consistent with overall
 				 * mac80211's behavior.
 				 */
-				__ieee80211_csa_update_counter(beacon);
+				__ieee80211_csa_update_counter(sdata, beacon);
 
 			ieee80211_set_csa(sdata, beacon);
 		}
