@@ -3825,8 +3825,10 @@ void __ieee80211_schedule_txq(struct ieee80211_hw *hw,
 	spin_lock_bh(&local->active_txq_lock[txq->ac]);
 
 	if (list_empty(&txqi->schedule_order) &&
-	    (force || !skb_queue_empty(&txqi->frags) ||
-	     txqi->tin.backlog_packets)) {
+	    (force ||
+	     (!test_bit(IEEE80211_TXQ_STOP, &txqi->flags) &&
+	      (!skb_queue_empty(&txqi->frags) ||
+	       txqi->tin.backlog_packets)))) {
 		/* If airtime accounting is active, always enqueue STAs at the
 		 * head of the list to ensure that they only get moved to the
 		 * back by the airtime DRR scheduler once they have a negative
