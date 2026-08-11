@@ -630,6 +630,7 @@ u32 ieee80211_calc_expected_tx_airtime(struct ieee80211_hw *hw,
 				       struct ieee80211_sta *pubsta,
 				       int len, bool ampdu)
 {
+	struct ieee80211_local *local = hw_to_local(hw);
 	struct ieee80211_supported_band *sband;
 	struct ieee80211_chanctx_conf *conf;
 	int rateidx, shift = 0;
@@ -637,6 +638,10 @@ u32 ieee80211_calc_expected_tx_airtime(struct ieee80211_hw *hw,
 	u32 basic_rates;
 	u8 band = 0;
 	u16 rate;
+
+	if (local->ops->get_expected_tx_airtime)
+		return local->ops->get_expected_tx_airtime(hw, vif, pubsta,
+							   len, ampdu);
 
 	len += 38; /* Ethernet header length */
 
