@@ -135,6 +135,12 @@
 /** mac80211 has the capability to use S1G radio features through shim */
 #define MORSE_MAC80211_S1G_FEATURE_RADIO_SHIM
 
+/**
+ * mac80211 supports S1G AQL: the get_expected_tx_airtime driver op, and
+ * driver-set default AQL limits in ieee80211_hw.aql
+ */
+#define MORSE_MAC80211_S1G_FEATURE_AQL
+
 struct device;
 
 /**
@@ -1019,7 +1025,7 @@ ieee80211_rate_get_vht_nss(const struct ieee80211_tx_rate *rate)
  * @band: the band to transmit on (use for checking for races)
  * @hw_queue: HW queue to put the frame on, skb_get_queue_mapping() gives the AC
  * @ack_frame_id: internal frame ID for TX status, used internally
- * @tx_time_est: TX time estimate in units of 4us, used internally
+ * @tx_time_est: TX time estimate in units of 32us, used internally
  * @control: union part for control data
  * @control.rates: TX rates array to try
  * @control.rts_cts_rate_idx: rate for RTS or CTS
@@ -1113,19 +1119,19 @@ struct ieee80211_tx_info {
 };
 
 static inline u16
-ieee80211_info_set_tx_time_est(struct ieee80211_tx_info *info, u16 tx_time_est)
+ieee80211_info_set_tx_time_est(struct ieee80211_tx_info *info, u32 tx_time_est)
 {
 	/* We only have 10 bits in tx_time_est, so store airtime
-	 * in increments of 4us and clamp the maximum to 2**12-1
+	 * in increments of 32us and clamp the maximum to 2**15-1.
 	 */
-	info->tx_time_est = min_t(u16, tx_time_est, 4095) >> 2;
-	return info->tx_time_est << 2;
+	info->tx_time_est = min_t(u32, tx_time_est, 32767) >> 5;
+	return info->tx_time_est << 5;
 }
 
 static inline u16
 ieee80211_info_get_tx_time_est(struct ieee80211_tx_info *info)
 {
-	return info->tx_time_est << 2;
+	return info->tx_time_est << 5;
 }
 
 /**
@@ -2586,6 +2592,19 @@ enum ieee80211_hw_flags {
  *	refilling deficit of each TXQ.
  *
  * @max_mtu: the max mtu could be set.
+ *
+ * @aql: Default Airtime Queue Limits (AQL), in microseconds of pending
+ *	airtime. mac80211 sets these to its own defaults when the hw is
+ *	allocated, and the driver may change them before calling
+ *	ieee80211_register_hw(), which applies them to every AC. Changes made
+ *	after registration have no effect; use the aql_txq_limit and
+ *	aql_threshold debugfs files to tune the limits at runtime.
+ * @aql.txq_limit_low: Per-station, per-AC low limit. A station below this
+ *	can always dequeue.
+ * @aql.txq_limit_high: Per-station, per-AC high limit. A station can go up
+ *	to this while the device-wide pending airtime is below @aql.threshold.
+ * @aql.threshold: Device-wide pending airtime above which every station is
+ *	held to its low limit.
  */
 struct ieee80211_hw {
 	struct ieee80211_conf conf;
@@ -2624,6 +2643,11 @@ struct ieee80211_hw {
 	u8 tx_sk_pacing_shift;
 	u8 weight_multiplier;
 	u32 max_mtu;
+	struct {
+		u32 txq_limit_low;
+		u32 txq_limit_high;
+		u32 threshold;
+	} aql;
 };
 
 static inline bool _ieee80211_hw_check(struct ieee80211_hw *hw,
@@ -3841,6 +3865,12 @@ enum ieee80211_reconfig_type {
  *	specified station. The returned value is expressed in Kbps. It returns 0
  *	if the RC algorithm does not have proper data to provide.
  *
+ * @get_expected_tx_airtime: extract the expected airtime in microseconds to
+ *	transmit a frame of @len bytes to @sta on @vif, used for AQL
+ *	accounting. Return 0 to skip AQL accounting for the frame. @sta
+ *	may be NULL; @vif is never NULL. Must be atomic (called from the TX
+ *	path under RCU).
+ *
  * @get_txpower: get current maximum tx power (in dBm) based on configuration
  *	and hardware limits.
  *
@@ -4158,6 +4188,10 @@ struct ieee80211_ops {
 	void (*leave_ibss)(struct ieee80211_hw *hw, struct ieee80211_vif *vif);
 	u32 (*get_expected_throughput)(struct ieee80211_hw *hw,
 				       struct ieee80211_sta *sta);
+	u32 (*get_expected_tx_airtime)(struct ieee80211_hw *hw,
+				       struct ieee80211_vif *vif,
+				       struct ieee80211_sta *sta,
+				       int len, bool ampdu);
 	int (*get_txpower)(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
 			   int *dbm);
 

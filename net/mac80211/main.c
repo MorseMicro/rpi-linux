@@ -755,6 +755,9 @@ struct ieee80211_hw *ieee80211_alloc_hw_nm(size_t priv_data_len,
 
 	local->hw.radiotap_timestamp.units_pos = -1;
 	local->hw.radiotap_timestamp.accuracy = -1;
+	local->hw.aql.txq_limit_low = IEEE80211_DEFAULT_AQL_TXQ_LIMIT_L;
+	local->hw.aql.txq_limit_high = IEEE80211_DEFAULT_AQL_TXQ_LIMIT_H;
+	local->hw.aql.threshold = IEEE80211_AQL_THRESHOLD;
 
 	return &local->hw;
  err_free:
@@ -962,6 +965,12 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
 
 	if (hw->max_report_rates == 0)
 		hw->max_report_rates = hw->max_rates;
+
+	for (i = 0; i < IEEE80211_NUM_ACS; i++) {
+		local->aql_txq_limit_low[i] = hw->aql.txq_limit_low;
+		local->aql_txq_limit_high[i] = hw->aql.txq_limit_high;
+	}
+	local->aql_threshold = hw->aql.threshold;
 
 	local->rx_chains = 1;
 
