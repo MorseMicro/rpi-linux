@@ -1936,6 +1936,7 @@ ieee80211_sta_ps_deliver_response(struct sta_info *sta,
 		sta_info_recalc_tim(sta);
 	} else {
 		int tid;
+		bool tim_recalc = false;
 
 		/*
 		 * We need to release a frame that is buffered somewhere in the
@@ -1969,9 +1970,12 @@ ieee80211_sta_ps_deliver_response(struct sta_info *sta,
 			    txq_has_queue(sta->sta.txq[tid]))
 				continue;
 
-			sta_info_recalc_tim(sta);
-			break;
+			clear_bit(tid, &sta->txq_buffered_tids);
+			tim_recalc = true;
 		}
+
+		if (tim_recalc)
+			sta_info_recalc_tim(sta);
 	}
 }
 
