@@ -159,6 +159,11 @@
  */
 #define MORSE_MAC80211_S1G_FEATURE_AQL
 
+/**
+ * mac80211 supports driver-set default CoDel parameters in ieee80211_hw.codel
+ */
+#define MORSE_MAC80211_S1G_FEATURE_CODEL
+
 struct device;
 
 /**
@@ -2822,6 +2827,15 @@ enum ieee80211_hw_flags {
  *	to this while the device-wide pending airtime is below @aql.threshold.
  * @aql.threshold: Device-wide pending airtime above which every station is
  *	held to its low limit.
+ *
+ * @codel: Default CoDel parameters, in microseconds, applied to the
+ *	per-flow AQM on the TXQs. mac80211 sets these to its own defaults when
+ *	the hw is allocated, and the driver may change them before calling
+ *	ieee80211_register_hw(). Changes made after registration have no
+ *	effect. The values in use are shown in the aqm debugfs file.
+ * @codel.target_us: Acceptable standing queue delay.
+ * @codel.interval_us: Period over which the queue delay must stay above
+ *	@codel.target_us before CoDel starts dropping.
  */
 struct ieee80211_hw {
 	struct ieee80211_conf conf;
@@ -2865,6 +2879,10 @@ struct ieee80211_hw {
 		u32 txq_limit_high;
 		u32 threshold;
 	} aql;
+	struct {
+		u32 target_us;
+		u32 interval_us;
+	} codel;
 };
 
 static inline bool _ieee80211_hw_check(struct ieee80211_hw *hw,
