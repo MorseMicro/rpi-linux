@@ -1600,9 +1600,10 @@ int ieee80211_txq_setup_flows(struct ieee80211_local *local)
 		fq->memory_limit = 4 << 20; /* 4 Mbytes */
 
 	codel_params_init(&local->cparams);
-	local->cparams.interval = MS2TIME(100);
-	local->cparams.target = MS2TIME(20);
+	local->cparams.interval = US2TIME(local->hw.codel.interval_us);
+	local->cparams.target = US2TIME(local->hw.codel.target_us);
 	local->cparams.ecn = true;
+	local->cparams.mtu = IEEE80211_MAX_FRAME_LEN;
 
 	local->cvars = kcalloc(fq->flows_cnt, sizeof(local->cvars[0]),
 			       GFP_KERNEL);
