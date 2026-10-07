@@ -1012,6 +1012,8 @@ struct ieee80211_hw *ieee80211_alloc_hw_nm(size_t priv_data_len,
 	local->hw.aql.txq_limit_low = IEEE80211_DEFAULT_AQL_TXQ_LIMIT_L;
 	local->hw.aql.txq_limit_high = IEEE80211_DEFAULT_AQL_TXQ_LIMIT_H;
 	local->hw.aql.threshold = IEEE80211_AQL_THRESHOLD;
+	local->hw.codel.target_us = 20 * USEC_PER_MSEC;
+	local->hw.codel.interval_us = 100 * USEC_PER_MSEC;
 
 	return &local->hw;
  err_free:
