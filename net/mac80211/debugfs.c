@@ -79,7 +79,7 @@ static ssize_t aqm_read(struct file *file,
 {
 	struct ieee80211_local *local = file->private_data;
 	struct fq *fq = &local->fq;
-	char buf[200];
+	char buf[300];
 	int len = 0;
 
 	spin_lock_bh(&local->fq.lock);
@@ -95,7 +95,10 @@ static ssize_t aqm_read(struct file *file,
 			"R fq_memory_usage %u\n"
 			"RW fq_memory_limit %u\n"
 			"RW fq_limit %u\n"
-			"RW fq_quantum %u\n",
+			"RW fq_quantum %u\n"
+			"R codel_target_us %u\n"
+			"R codel_interval_us %u\n"
+			"R codel_ecn %u\n",
 			fq->flows_cnt,
 			fq->backlog,
 			fq->overmemory,
@@ -104,7 +107,10 @@ static ssize_t aqm_read(struct file *file,
 			fq->memory_usage,
 			fq->memory_limit,
 			fq->limit,
-			fq->quantum);
+			fq->quantum,
+			codel_time_to_us(local->cparams.target),
+			codel_time_to_us(local->cparams.interval),
+			local->cparams.ecn);
 
 	rcu_read_unlock();
 	spin_unlock_bh(&local->fq.lock);
