@@ -132,6 +132,9 @@
 /** mac80211 has the capability to negotiate NDP block acknowledgements */
 #define MORSE_MAC80211_S1G_FEATURE_NDP_BLOCKACK
 
+/** mac80211 has the capability to use S1G radio features through shim */
+#define MORSE_MAC80211_S1G_FEATURE_RADIO_SHIM
+
 struct device;
 
 /**
@@ -2420,6 +2423,9 @@ struct ieee80211_txq {
  *
  * @IEEE80211_HW_SUPPORTS_NDP_BLOCKACK: Hardware supports 11ah A-MPDU aggregation with NDP block
  *	ACKs
+
+ * @IEEE80211_HW_HAS_S1G_RADIO_SHIM: The hardware or driver supports S1G radio
+ *	operations through shim layer.
  *
  * @NUM_IEEE80211_HW_FLAGS: number of hardware flags, used for sizing arrays
  */
@@ -2477,6 +2483,7 @@ enum ieee80211_hw_flags {
 	IEEE80211_HW_SUPPORTS_RX_DECAP_OFFLOAD,
 	IEEE80211_HW_SUPPORTS_CONC_MON_RX_DECAP,
 	IEEE80211_HW_SUPPORTS_NDP_BLOCKACK,
+	IEEE80211_HW_HAS_S1G_RADIO_SHIM,
 
 	/* keep last, obviously */
 	NUM_IEEE80211_HW_FLAGS
