@@ -215,6 +215,7 @@ static const char *hw_flag_names[] = {
 	FLAG(DEAUTH_NEED_MGD_TX_PREP),
 	FLAG(DOESNT_SUPPORT_QOS_NDP),
 	FLAG(SUPPORTS_NDP_BLOCKACK),
+	FLAG(HAS_S1G_RADIO_SHIM),
 #undef FLAG
 };
 
