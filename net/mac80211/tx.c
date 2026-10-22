@@ -4259,10 +4259,14 @@ __ieee80211_beacon_get(struct ieee80211_hw *hw,
 
 	if (sdata->vif.type == NL80211_IFTYPE_AP) {
 		struct ieee80211_if_ap *ap = &sdata->u.ap;
-		bool short_beacon = (vif->bss_conf.dtim_period > 1);
+		bool short_beacon = false;
 
-		if (ap->ps.dtim_count > 0)
-			short_beacon = ((ap->ps.dtim_count-1) != 0);
+		if (ieee80211_hw_check(hw, HAS_S1G_RADIO_SHIM)) {
+			short_beacon = vif->bss_conf.dtim_period > 1;
+
+			if (ap->ps.dtim_count > 0)
+				short_beacon = ((ap->ps.dtim_count - 1) != 0);
+		}
 
 		beacon = rcu_dereference(ap->beacon);
 		if (beacon) {
