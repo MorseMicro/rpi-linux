@@ -1999,9 +1999,13 @@ ieee80211_sta_process_chanswitch(struct ieee80211_link_data *link,
 		return;
 	}
 
-	/* channel switch handled in software */
-	timeout = TU_TO_JIFFIES((max_t(int, csa_ie.count, 1) - 1) * sdata->vif.bss_conf.dtim_period *
+	if (ieee80211_hw_check(&local->hw, HAS_S1G_RADIO_SHIM))
+		timeout = TU_TO_JIFFIES((max_t(int, csa_ie.count, 1) - 1) * sdata->vif.bss_conf.dtim_period *
 				cbss->beacon_interval);
+	else
+		timeout = TU_TO_JIFFIES((max_t(int, csa_ie.count, 1) - 1) *
+				cbss->beacon_interval);
+
 	wiphy_delayed_work_queue(local->hw.wiphy,
 				 &link->u.mgd.chswitch_work,
 				 timeout);
