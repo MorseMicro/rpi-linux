@@ -5156,13 +5156,16 @@ ieee80211_beacon_get_ap(struct ieee80211_hw *hw,
 	struct sk_buff *skb = NULL;
 	u16 csa_off_base = 0;
 	int mbssid_len;
+	bool short_beacon = false;
 
-	bool short_beacon = (vif->bss_conf.dtim_period > 1);
+	if (ieee80211_hw_check(hw, HAS_S1G_RADIO_SHIM)) {
+		short_beacon = vif->bss_conf.dtim_period > 1;
 
-	if (ap->ps.dtim_count > 0)
-		short_beacon = ((ap->ps.dtim_count-1) != 0);
+		if (ap->ps.dtim_count > 0)
+			short_beacon = ((ap->ps.dtim_count - 1) != 0);
+	}
 
-	 /* Do not count channel switch count for short beacons */
+	/* Do not count channel switch count for short beacons */
 	if (beacon->cntdwn_counter_offsets[0] && !short_beacon) {
 		if (!is_template)
 			ieee80211_beacon_update_cntdwn(vif);

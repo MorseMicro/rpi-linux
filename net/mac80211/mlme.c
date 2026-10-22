@@ -1931,12 +1931,18 @@ ieee80211_sta_process_chanswitch(struct ieee80211_link_data *link,
 	}
 
 	/* channel switch handled in software */
-	if (csa_ie.count <= 1) /* consider short beacons time also */
+	if (csa_ie.count <= 1) {
 		ieee80211_queue_work(&local->hw, &link->u.mgd.chswitch_work);
-	else
+	} else if (ieee80211_hw_check(&local->hw, HAS_S1G_RADIO_SHIM)) {
 		mod_timer(&link->u.mgd.chswitch_timer,
-			  TU_TO_EXP_TIME((csa_ie.count - 1) * sdata->vif.bss_conf.dtim_period *
+			  TU_TO_EXP_TIME((csa_ie.count - 1) *
+					 sdata->vif.bss_conf.dtim_period *
 					 cbss->beacon_interval));
+	} else {
+		mod_timer(&link->u.mgd.chswitch_timer,
+			  TU_TO_EXP_TIME((csa_ie.count - 1) *
+					 cbss->beacon_interval));
+	}
 	return;
  lock_and_drop_connection:
 	mutex_lock(&local->mtx);
